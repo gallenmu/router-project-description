@@ -1,0 +1,123 @@
+\usepackage{xparse}		% for \DeclareDocumentCommand
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\usepackage{pgf}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=newest}
+
+\usepackage{trfsigns}	% for \laplace
+\usepackage{textcomp}
+%\usepackage{gensymb}	% for \degree
+\usepackage{nicefrac}
+\usepackage{amsmath}
+\usepackage{amssymb}
+%\usepackage{microtype}
+\usepackage{calc}
+
+\usepackage{tikz}
+\usetikzlibrary[calc,shapes,arrows,positioning]
+\usepackage{tikzdefs}
+
+\usepackage{tcolor}
+\usepackage{tlogo}
+\usepackage{tlang}
+\usepackage{tcontact}
+\usepackage[noshading]{moeptikz}
+\usepackage{hyperref}
+
+\usepackage[binary-units]{siunitx}
+\sisetup{
+    detect-all=true,
+    per-mode=symbol
+}
+\DeclareSIUnit\bel{B}
+\DeclareSIUnit\snr{SNR}
+\DeclareSIUnit\baud{bd}
+\DeclareSIUnit\symbol{Symbol}
+\DeclareSIUnit\symbols{Symbole}
+\DeclareSIUnit\festplatte{Festplatten}
+
+\DeclareDocumentCommand{\code}{m}{%
+	\texttt{#1}%
+}
+
+\DeclareDocumentCommand{\opn}{m}{%
+	\operatorname{#1}%
+}
+
+\usepackage{listings}
+
+% fonts
+ \usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[tx]{sfmath}
+\usepackage{helvet}
+\usepackage[scaled]{inconsolata}
+
+% Use cm sum
+% http://tex.stackexchange.com/questions/200910/replace-a-few-math-symbols-in-the-newtxmath-font
+\DeclareSymbolFont{largesymbolsCM}{OMX}{cmex}{m}{n}
+\let\txsum\sum
+\let\sum\relax
+\DeclareMathSymbol{\sum}{\mathop}{largesymbolsCM}{"50}
+
+%\renewcommand\rmdefault{ptm}%
+\renewcommand\sfdefault{phv}%
+\renewcommand{\@makefnmark}{\hbox{\textsuperscript{\scriptsize{\@thefnmark}}}}
+\newcommand{\mathbit}[1]{\boldsymbol{#1}}
+
+% Fix font scaling in beamer mode
+\let\Tiny=\tiny
+
+% Fix things like \overline and \hat for helvetika
+\let\phv@prime\prime
+\renewcommand{\prime}{^{\hskip.15ex\phv@prime}}
+
+\newlength{\tbeamer@tmplen}
+\let\phv@hat\hat
+\renewcommand{\hat}[1]{%
+	\setlength{\tbeamer@tmplen}{\widthof{#1}}%
+	\addtolength{\tbeamer@tmplen}{\heightof{#1}}%
+	\setlength{\tbeamer@tmplen}{.1\tbeamer@tmplen}%
+	\kern\tbeamer@tmplen\phv@hat{\kern-\tbeamer@tmplen#1}%
+}
+\let\phv@overline\overline
+\renewcommand{\overline}[1]{%
+	\setlength{\tbeamer@tmplen}{\widthof{#1}}%
+	\addtolength{\tbeamer@tmplen}{\heightof{#1}}%
+	\setlength{\tbeamer@tmplen}{.15\tbeamer@tmplen}%
+	\kern\tbeamer@tmplen\phv@overline{\kern-\tbeamer@tmplen#1}%
+}
+
+\newcommand{\pr}[1]{\opn{Pr}\left[#1\right]}
+
+\newcommand{\pd@part}[2]{#1\hskip-.25ex#2\hskip.15ex}%
+\def\pd{\@ifstar{\pd@part{\hskip.3ex\partial}}{\pd@part{\hskip.2ex\opn{d}}}}
+
+\AtBeginDocument{%
+	\@ifpackageloaded{pgfplots}{%
+	\pgfplotscreateplotcyclelist{tcolormark}{%
+		tBlue,every mark/.append style={fill=tBlue},mark=*\\%
+		tOrange,every mark/.append style={fill=tOrange},mark=square*\\%
+		tGreen,every mark/.append style={fill=tGreen},mark=otimes*\\%
+		tMediumGray,mark=star\\%
+		tBlue,densely dashed,every mark/.append style={solid,fill=tBlue},mark=*\\%
+		tOrange,densely dashed,every mark/.append style={solid,fill=tOrange},mark=square*\\%
+		tGreen,densely dashed,every mark/.append style={solid,fill=tGreen},mark=otimes*\\%
+		tMediumGray,densely dashed,mark=star,every mark/.append style=solid\\%
+	}%
+	\pgfplotscreateplotcyclelist{tcolornomark}{%
+		tBlue,fill=tBlue!20\\%
+		tOrange,fill=tOrange!20\\%
+		tGreen,fill=tGreen!20\\%
+		tMediumGray,fill=tMediumGray!20\\%
+		tBlue,densely dashed,fill=tBlue!20\\%
+		TUMOrange,densely dashed,fill=TUMOrange!20\\%
+		TUMGreen,densely dashed,fill=TUMGreen!20\\%
+		TUMMediumGray,densely dashed,fill=TUMMediumGray!20\\%
+		}%
+	}{}%
+}%

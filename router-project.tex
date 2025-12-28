@@ -1,0 +1,532 @@
+\documentclass[NET,a4paper,9pt,english]{ttutorial}
+
+\usepackage{tlang}
+\usepackage{packages}
+\usepackage{nonbeamerpackages}
+\usepackage{microtype}
+\usepackage{datetime}
+\usepackage{config}
+\usepackage{todonotes}
+
+\usepackage{listings}
+\lstset{basicstyle=\small\ttfamily,
+  showstringspaces=false,
+  captionpos=b,
+  backgroundcolor=\color{tLightBlue!10},
+  escapechar=`,
+  escapeinside={(*@}{@*)},
+    columns=fullflexible
+}
+
+\lecture{Advanced Computer Networks}
+\module{201}
+\semester{Winter Semester\,2025/26}
+\tutorial{Project - Designing a Software Router}
+\assistants{~}
+\assistantsmail{~}
+\lecturer{Anonymous}
+\lecturermail{anon@ymo.us}
+%\deadline[]{October 12 2016}
+%\deadline[Abgabe bis sp\"atesntes \thedeadline{} \"uber Git.]{20.04.2016}
+%\deadline{20.04.2016}
+
+\begin{document}
+
+\maketitle
+\usdate
+\settimeformat{ampmtime}
+
+\textit{Last updated: \today{} at  \currenttime}
+
+The goal of this project is the development of a software router.
+We use the high-speed packet processing framework DPDK to implement a high-performance software router.
+The router will only implement IPv4 and associated protocols to simplify the router for the purpose of this exercise.
+
+
+\section{Academic Misconduct}
+
+\input{include/misconduct.tex}
+
+\section{Submission via Git}
+
+For this project, we use Git to handle the submissions.
+You have been assigned a personal repository during the registration for this exercise.
+Use this repository to hand in your submissions before the respective deadlines.
+
+\section{Testbed}
+
+We provide scripts to create a simple network topology for developing and testing your software router.
+You can use the testbed facilities provided by our department.
+
+\subsection{Accessing the Experiment Nodes}
+
+Figure~\ref{fig:setup} shows the topology used for implementing this project.
+A router node and three client nodes are available.
+The router is connected to each client via a separate connection.
+The router node has more RAM (8\,GB) and three CPU cores compared to the client nodes, which have 4\,GB of RAM and a single virtual CPU core.
+Every machine has a management interface called \texttt{enp1s0} to connect the respective experiment node to the management node.
+This interface provides SSH and Internet connectivity, i.e., this connection will not be interrupted when messing around with the other interfaces and DPDK.
+
+Participants get their own set of experiment nodes for the project.
+The names of the experiment nodes can be queried using the pos CLI, shown in Listing~\ref{lst:posnoli}.
+This command outputs a table that lists the names (\texttt{id}s) of all available nodes and additional information, such as the configured image.
+
+\begin{lstlisting}[caption={pos command to list the available nodes of the testbed},label=lst:posnoli,showspaces=False, keepspaces=True]
+(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes list
+
+id          type  status       allocation                   image            updated
+
+i0-client1  host  ERR booting  s16851_231103_210856_811477  debian-trixie    48h
+i0-client2  host  booted       s16851_231103_213724_568848  debian-trixie    48h
+i0-client3  host  unknown      None                         boot-local       6d
+i0-router0  host  unknown      None                         boot-local       6d
+\end{lstlisting}
+
+To log in to a specific node, use the SSH command on the management node followed by the ID of the respective experiment node.
+Keep in mind that the node has to be booted before it can be accessed.
+Listing~\ref{lst:sshexnode} shows several nodes.
+According to the printed output, only the experiment node with the ID \texttt{i0-client2} is currently in a booted state and can be accessed via SSH.
+
+\begin{lstlisting}[caption={Logging in to a booted experiment node},label=lst:sshexnode]
+(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) ssh i0-client2
+\end{lstlisting}
+
+To set up the nodes that are currently in a non-booted state, several steps have to be performed:
+
+\begin{enumerate}
+  \item Allocate the respective node(s)
+  \item Configure an image to be booted
+  \item Reset the machines to load the configured image
+  \item Wait for the machine to become available
+\end{enumerate}
+
+Listing~\ref{lst:posalal} lists the respective commands to perform the previously listed steps.
+We also provide a more extensive example script\footnotemark[2]\footnotetext[2]{\href{\posexampleslink}{\posexampleslink}}.
+
+\begin{lstlisting}[caption={Allocating and preparing an experiment node with id \texttt{i0-client1}},label=lst:posalal]
+(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos allocations allocate i0-client1
+Allocation ID: s27161_251021_151240_258728 (i0-client1)
+Results in /srv/testbed/results/s27161/default/2025-10-21_15-12-40_258728
+(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes image i0-client1 debian-trixie
+(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes reset i0-client1
+\end{lstlisting}
+\pagebreak
+
+\subsection{Rebooting Experiment Nodes}
+
+Nodes can be rebooted from the management node using the command in Listing~\ref{lst:posnoreset}.
+This also works if the connection between the experiment node and the management node is no longer available, e.g., if the NIC driver was removed.\\
+\textbf{Important note:} All experiment nodes use RAM disks as storage; {\bfseries resetting a node erases everything that was written to this storage}.
+Only your home folder on the management node is permanent.
+
+\begin{lstlisting}[caption={pos command to reboot a node with id \texttt{i0-client1}},label=lst:posnoreset]
+(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes reset i0-client1
+\end{lstlisting}
+
+\subsection{DPDK Framework}
+
+To implement your router, we provide a framework, containing DPDK and a simple forwarding application based on DPDK.
+We use a slightly adapted version of DPDK for this project.
+You must use this version for all of the problems of this project to get the bonus.
+You can get it using the command in Listing~\ref{lst:dpdkrepo}:
+
+\begin{lstlisting}[basicstyle=\fontsize{7}{8}\selectfont\ttfamily, caption={Cloning the DPDK framework repository},label=lst:dpdkrepo]
+git clone (*@\frameworkrepo@*)
+\end{lstlisting}
+
+
+\subsection{Template Repository}
+\label{subsec:template}
+
+The submission follows a specific file and folder structure.
+To simplify the creation of this folder structure, we provide a template that can simply be merged into your own repository.
+To merge the folder structure into your own personal repository, execute the commands of Listing~\ref{lst:merge}.
+
+\begin{lstlisting}[caption={Merging the router-project branch},label=lst:merge]
+(*@\color{tDarkGreen}your-pc\%@*) git remote add template git@gitlab.lrz.de:acn/terms/2025ws/template.git
+(*@\color{tDarkGreen}your-pc\%@*) git remote update
+(*@\color{tDarkGreen}your-pc\%@*) git merge --allow-unrelated-histories template/router-project
+\end{lstlisting}
+
+After merging commit and push your changes.
+
+\pagebreak
+
+\problem[1]{Setup}
+
+The deadline for this problem is \textbf{\firstdeadline}.
+
+This exercise is designed to get to know the testbed and to set up the DPDK framework and the client machines, respectively.
+As part of this setup must be repeated in case of a node reboot, you create scripts to automate this step.
+Furthermore, a simple DPDK forwarding example is used and extended to test your setup.
+
+Use the commands specified in Subsection~\ref{subsec:template} to create the folder structure required for submission.
+
+\paragraph{Default route}
+You are connected to an experiment node via SSH.
+Your SSH connection uses the default route installed on your local machine.
+
+\subproblem{Why is it a horrible idea to remove this default route? Put your answer into a file named \texttt{answer.md} in the \texttt{router-project1} subfolder of your Git repository.}
+
+\paragraph{Experiment script}
+Create an experiment script that allocates all four experiment nodes, loads the provided parameter YAML files for the respective nodes, configures the image, and finally reboots all nodes with the configured image.
+After that, the experiment script should execute the \texttt{client.sh} and \texttt{router.sh} scripts in the \texttt{router-project1/\{client,router\}} folder for the clients and router on the respective experiment nodes.
+These experiment node scripts are currently empty.
+The following subproblems will provide content for both scripts.
+
+\textbf{Hint:} Have a look at the example script\footnotemark[2].
+
+\subproblem{Put the final script (\texttt{experiment.sh}) in the \texttt{router-project1} subfolder of your Git repository.}
+
+\paragraph{Clients}
+The configuration for the client experiment nodes involves three steps:
+\vspace{-2ex}
+\begin{enumerate}
+	\itemsep0pt
+	\item Assign the correct IP addresses (see Figure~\ref{fig:setup})
+	\item Set up the interfaces
+	\item Configure the routes to their respective neighboring clients
+\end{enumerate}
+\vspace{-2ex}
+These steps must be repeated after a reboot of a node.
+Create a script to automate these steps for each client individually.
+Use the Linux tool \texttt{ip}~\cite{ipmanpage} for configuration (no credits for \texttt{ifconfig}).
+After executing the script, the node must still be reachable over SSH via the management interface.
+
+The same steps must be executed on all three client nodes.
+However, the configured addresses differ slightly between clients.
+To handle this problem efficiently, pos offers the possibility to parameterize scripts on a per-node basis.
+Parameters can be defined in YAML files, configured on the management node (\texttt{pos allocations set\_variables}), and queried on the experiment nodes (\texttt{pos\_get\_variable}).
+An example for such a configuration can be found in the example code at\\ \texttt{\href{\posexampleslink}{\posexampleslink}}.
+
+\subproblem{Create a script that configures the three clients (\texttt{client.sh}, \texttt{client1.yml}, \texttt{client2.yml}, and \texttt{client3.yml}) and put them into the \texttt{router-project1/client} subfolder in your Git repository.}
+
+\paragraph{Router}
+The steps to set up and compile the DPDK framework can be taken from the README file in the framework repository\footnotemark[3]\footnotetext[3]{\href{\frameworklink}{\frameworklink}}.
+Keep in mind that a configuration of the interfaces via standard Linux tools is not possible after the interfaces are managed by the DPDK application.
+DPDK uses increasing numeric interface identifiers ordered by the PCI address of the device, i.e., the router uses the interface ids 0 to 2 if all VirtIO interfaces are bound to DPDK.
+
+The DPDK setup must be repeated after a restart.
+Create a script to automate these steps so that a DPDK application can be started after running this script.
+%Try to be as efficient as possible, i.e., avoid unnecessary steps such as compiling DPDK everytime the machine is rebooted.
+
+\textbf{Hint:} You can reboot any experiment node anytime from the management node to test your script.
+
+%\textbf{Note:} The interfaces called \texttt{eth0} use a realtek driver called \textbf{\texttt{8139cp}}.
+%Do \textbf{not} unload this driver to keep your node accessible.
+%The other interfaces use the \texttt{virtio} driver, so it is safe to unload this driver without killing the SSH connection.
+
+\pagebreak
+\textbf{Note:} Interfaces that are bound to the DPDK driver will \textbf{NOT} be listed in tools such as \texttt{ip} any longer.
+
+\subproblem{Create a script that configures the router (\texttt{router.sh}) and put it into the \texttt{router-project1/router} subfolder in your Git repository.}
+
+
+\paragraph{Forwarder test}
+
+To test your setup, a simple unidirectional forwarding application (\texttt{fwd}) is provided.
+This application takes the incoming Ethernet frames from a source interface (e.g., \texttt{-s 0}), increments the MAC source address by one and sends it via a destination interface (e.g., \texttt{-d 1}).
+
+To see if the forwarder actually works, use the tools \texttt{ping} and \texttt{tcpdump}.
+Run the forwarder on the router node and try to ping Client 2 from Client 1 on \texttt{enp2s0}, respectively.
+On Client 2, run \texttt{tcpdump} on \texttt{enp2s0}.
+
+\subproblem{Which kind of packets do you expect to arrive at Client 2 and what kind of packets do you actually observe. Briefly explain the observation. Put your answer into the previously created \texttt{answer.md}.}
+
+\paragraph{Bidirectional forwarder}
+
+\texttt{fwd} only forwards unidirectionally, i.e., it forwards packets from a specified source interface port to a destination interface port.
+Extend the forwarder example to support bidirectional forwarding, i.e., forwarding from the source interface port to the destination interface port and vice versa.
+
+\textbf{Hint:} By creating a multi-threaded forwarder this exercise can be solved with less than five lines of code.
+
+\subproblem{Update the original \texttt{fwd.c} file and put it into the \texttt{router-project1} subfolder in your Git repository.}
+
+Commit and \textbf{push} the contents of the \texttt{router-project1} subfolder in your Git repository.
+
+\problem[4]{Routing}
+
+The deadline for this problem is \textbf{\seconddeadline}.
+
+%The problem description will be released at a later point in time.
+
+Your router application uses two arguments for configuration.
+The first parameter configures interface ports (\texttt{-p}) of the router and the other argument configures routes (\texttt{-r}).
+The \texttt{-p} feature receives the interface id of the router interface followed by an IP address.
+The \texttt{-r} feature specifies routes.
+Routes are a tuple of a network and a simplified next hop.
+A network is an IP address and a netmask given in CIDR notation.
+We use a MAC address and destination interface id as a simplified next hop.
+Both arguments can be passed multiple times to configure several interfaces or routes.
+When passing an unknown argument, the usage of the router should be explained to the user.
+If everything is correct, print out the configuration on start up.
+
+\texttt{./router -p 0,10.0.10.1 -r 10.0.10.2/32,52:54:00:cb:ee:f4,0 -p 1,192.168.0.1 -r [...]}
+
+\textbf{Hint:} The provided framework (\texttt{router.c}) already contains code to process the \texttt{-r} argument.
+
+\textbf{Note:} The parsed arguments will be used to fill the routing table structure that is part of future subproblems.
+
+\subproblem{Implement the command line interface in \texttt{router.c} and put the file into the \texttt{router-project2} subfolder in your Git repository.}
+
+Handling multiple interfaces is best done by starting one thread per interface.
+Each thread handles incoming packets from a single device and sends them to the corresponding output device.
+Network cards (even virtualized ones) are designed for such a scenario. They offer multiple queues that can be used independently from each other.
+However, a queue must not be used by more than one thread.
+
+This means we need as many transmit (tx) queues per device as we have devices: each thread has to transmit to all other devices at the same time.
+We only need a single rx queue per device, but our virtualization environment only supports symmetric configurations, so the device configuration function configures the same number of rx queues as tx queues.
+Use the provided \texttt{recv\_from\_device()} function to receive from multiple queues of a device.
+A useful mapping for tx queues is: thread 0 handles packets from device 0 and sends them to tx queue 0 of all other devices.
+Thread 1 handles packets from device 1 and sends them to tx queue 1 of all other devices, etc.
+
+\subproblem{Configure the devices via \texttt{configure\_device} with the appropriate number of queues depending on the requested configuration.
+Start a thread for each device and pass the device and queue ids assigned to it as argument.
+Implement your code in the \texttt{router.c} file.
+Put the file into the \texttt{router-project2} subfolder in your Git repository.}
+
+The router shall perform the IP header validation according to RFC~1812~\cite{rfc1812} on each IPv4 packet received.
+All other packets are dropped.
+You must free \texttt{mbuf}s of all dropped packets, refer to the DPDK documentation for further information about memory handling.
+We do not require ICMP responses for dropped packets.
+You can assume that all links have the same MTU, handling fragmentation is not required.
+
+\subproblem{Implement the IP header validation checks according to RFC~1812 in \texttt{router.c}, drop other packets.
+Do not leak memory.
+Put the file into the \texttt{router-project2} subfolder in your Git repository.}
+
+Forwarding packets is done by looking up the destination in the routing table.
+We use the dummy routing table implemented in \texttt{dummy\_routing\_table.c}, this connects Client 1 and Client 2 via the router.
+Adjust the MAC addresses in the file to match the addresses of your nodes.
+
+\subproblem{Extract the destination IP address.
+Look it up and forward the packets accordingly.
+Drop packets to unknown destinations.
+Handle the TTL field as described in RFC 1812 except for the ICMP Time Exceeded message.
+
+To simplify the router, we do not require a full ARP implementation.
+The router does not need to request the MAC addresses of attached devices as the routes already specify the MAC address of the next hop.
+However, the router should be able to answer ARP requests by clients.
+Ensure that only ARP requests that are directly addressed to the router are answered, other packets must be dropped properly.
+
+\textbf{Hint:} Re-use the request \texttt{mbuf} for the ARP reply to simplify memory handling.
+
+\subproblem{Implement the ARP reply in \texttt{router.c} and put it into the \texttt{router-project2} subfolder in your Git repository.}
+
+\subproblem{Configure the network on Client 1 and Client 2.
+They should be able to ping each other. Try \texttt{ping -t 1} to send a packet that should be dropped.} Use \texttt{tcpdump} on the clients to help with debugging.
+
+Commit and \textbf{push} the contents of the \texttt{router-project2} subfolder in your Git repository.
+
+\paragraph{Note:}
+We will copy your code into a fresh clone of the framework base repository for grading.
+This fresh clone includes DPDK that is compiled according to the README file.
+Make sure that it compiles and that the command line options behave exactly as specified.
+If you adapted other files besides \texttt{router.c} (e.g., \texttt{router.h} or \texttt{main.c}) you need to include them into your commit.
+You will get no credits if your code does not run, we will not debug your code for you.
+We will subtract at least one credit if you get memory handling wrong; this includes leaking \texttt{mbuf}s, use-after-free bugs and double frees.
+
+\problem[3.5]{Routing table}
+
+The deadline for this problem is \textbf{\thirddeadline}.
+
+%The problem description will be released at a later point in time.
+
+This problem can be solved independently of the previous exercises.
+
+The routing table is one of the key data structures of routers.
+This data structure is necessary for answering the forwarding decisions based on the routes added.
+For this exercise, we want to implement a reasonably simple structure called DIR-24-8-BASIC described by Gupta et al.~\cite{routing}.
+
+DIR-24-8-BASIC uses a two stage process:
+
+\begin{itemize}
+	\item \textbf{First stage:}
+	This stage is used for routes with a prefix of /24 or lower.
+	The IP address to be looked up is split in two parts, the upper 24\,bits (addr$_{24}$, see Figure~\ref{fig:dir248}) and the lower 8\,bits (addr$_8$, see Figure~\ref{fig:dir248}).
+	For this stage, only addr$_{24}$ is used.
+	addr$_{24}$ acts as an index to table TBL24.
+	TBL24 contains $2^{24}$ 16 bit entries, i.e., exactly one entry for each of the $2^{24}$ values addr$_{24}$ can have.
+	Such an entry in TBL24 has the most significant bit set to 0 and directly contains the next hop id.
+	\item \textbf{Second stage:}
+	This stage is used for routes with a prefix /25 or higher.
+	In this case, the  $2^{24}$ entries in TBL24 are not enough, and therefore a second table called TBLlong is used.
+	Such a more specific entry has the most significant bit set to 1, the 15 least significant bits act as an index into the TBLlong table.
+	This TBLlong index, together with the addr$_8$ part of the IP address, is used as an index to TBLlong to get the corresponding next hop id.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=.45\textwidth]{figures/dir248.pdf}
+  \caption{Table data structures used by DIR-24-8}
+  \label{fig:dir248}
+\end{figure}
+
+The next hop id can then be used to look up the corresponding destination MAC address and interface in a separate data structure (not part of Figure~\ref{fig:dir248})
+For more details on the algorithm, please read the publication by Gupta et al.~\cite{routing}.
+
+We provide a header file (\texttt{routing\_table.h}) which must be included by the implementation of your routing table (in \texttt{routing\_table.c}).
+The cmake file contained in the provided framework uses the dummy routing table.
+You need to adapt the cmake file, create a new Makefile and recompile the router to use your own routing table.
+
+To simplify your implementation, you can assume that all routes are given at the startup of the router.
+This means that routes are added using the \texttt{add\_route()} function until \texttt{build\_routing\_table()} is called and no more routes can be added.
+%TODO Maybe remove hint?
+
+\textbf{Note:} Take care that adding less specific routes to the routing table does not overwrite previously added, more specific routes.
+
+To request a matching entry from the routing table, the \texttt{get\_next\_hop()} function is used.
+This function requires the IP address of the destination and returns a \texttt{struct routing\_table\_entry*} containing the id of the outgoing interface and the MAC address of the next hop's interface.
+In case no matching next hop entry is found \texttt{NULL} is returned.
+
+Your router does not need to address more than 254 distinct next hops, so 8 bits are enough for encoding the next hop ids.
+Additionally, you can assume that only 255 subnets require prefixes longer than /24, so TBLlong only needs to contain up to 255 $\times$ 256 entries.
+
+Printing functions may also be implemented but are not required to get the 3 credits of this problem.
+
+We prepared a short test file for your routing table and included the source code of the tests in the framework repository.
+The tests intentionally cover only very basic functionality.
+The analysis of data structures and identifying potential corner cases is essential for such an implementation.
+Therefore, we encourage you to develop your own test cases to check more advanced features or corner cases of your own implementation.
+
+\textbf{Note:} The README file of the framework repository contains a description on how to compile the gtest library.
+Your nodes contain a compiled version of the gtest library, so you are not required to recompile the library as described in the README file but can use the version already available on your nodes.
+
+\subproblem{Create an implementation of a routing table with the specified behavior and put your solution implemented in \texttt{routing\_table.c} into the \texttt{router-project3} subfolder in your Git repository.
+\textbf{Grading will be done by running your implementation against our own test suite, thus implement the header \texttt{routing\_table.h} exactly as given.}}
+
+Commit and \textbf{push} the contents of the \texttt{router-project3} subfolder in your Git repository.
+
+\pagebreak
+
+\problem[1.0]{Measurement}
+%\problem[1.5]{Measurement}
+
+The deadline for this problem is \textbf{\fourthdeadline}.
+
+%The problem description will be released at a later point in time.
+
+\textbf{Note:}
+This problem can be solved independently of the previous exercises.
+If you did not perform the previous exercises or your router does not work correctly, you can use the Linux router instead of your own software router.
+To enable the Linux router, do \textbf{not} load DPDK, activate IPv4 forwarding (\texttt{sysctl -w net.ipv4.ip\_forward=1}), and configure the interfaces according to Figure~\ref{fig:setup}.
+Please put a note in your final report stating which router implementation you used.
+
+This problem measures the performance of the implemented router.
+The measurements are inspired by the RFC~2544~\cite{rfc2544} standard that specifies benchmarks for interconnecting devices.
+RFC~2544 contains several key performance indicators.
+For this benchmark, we investigate the throughput of the software router.
+Therefore, we measure the throughput, i.e., the number of packets that were successfully processed and sent out by the router.
+This is done by comparing the packet rate at the ingress and egress interface of our router.
+
+We will use the iperf3 traffic generator~\cite{iperfmanpage} here.
+Do \textbf{not} use iperf2.
+The measurement setup is depicted in Figure~\ref{fig:msmtsetup}, with Client 1 acting as traffic source, Router as device under test, and Client 2 as traffic sink.
+On Client 1 and Client 2 iperf3 has to be installed (\texttt{apt-get install iperf3}).
+The traffic sink runs iperf3 in server mode, the traffic source runs iperf3 in client mode.
+Use iperf3 in UDP mode (\texttt{-u}) to be able to control the packet size with \texttt{-l}.
+
+You can find prepared files in the template repository that define the structure to be used for this problem.
+Subsection~\ref{subsec:template} explains how to access this template.
+The template repository contains the same experiment files already defined in Problem 1.
+The code of Problem 1 can be reused for Problem 4.
+For Problem 4, three measurement scripts were included (\texttt{client1-measurement.sh}, \texttt{client2-measurement.sh}, and \texttt{router-measurement.sh}) and a file to specify the loop variables used for benchmarking (\texttt{loop-variables.yml}).
+The new shell script files will be used to specify the benchmarking process, the YAML file for the investigated parameters.
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=.6\textwidth]{figures/measurementsetup.pdf}
+	\caption{Measurement setup}
+	\label{fig:msmtsetup}
+\end{figure}
+
+A throughput benchmark, according to RFC~2544, has to be measured using different packet sizes.
+Because of resource constraints of our node setup, we additionally limit the maximum packet rate of the experiment.
+The given sizes and rates are listed below:
+
+\begin{itemize}
+	\item Packet sizes [bytes]: 64, 128, 256, 512, 1024, 1280, 1518
+	\item Packet rates [packets per second]: 40\,000, 80\,000, \ldots, 400\,000 (\textbf{Important:} Convert to bits/s for iperf3!)
+\end{itemize}
+
+For each of the packet sizes all given packet rates have to be measured.
+For this problem, both parameters should be specified as loop variables for the experiment (using the \texttt{loop-variables.yml} file).
+One measurement should last 30 seconds.
+The experiment scripts can be used to automate the entire benchmarking process, i.e., setting up the experiment nodes, starting the router and the packet generator, and uploading the result files to the management host.
+The iperf3 client should be started on Client 1, the iperv3 server on Client 2.
+
+\textbf{Note:} We added an example to demonstrate the usage of loop variables at:\\ \texttt{\href{\posexampleslink}{\posexampleslink}}.
+
+\subproblem{Specify the benchmarking code and the loop variables in the respective files of the \texttt{router-project4} subfolder in your Git repository.}
+
+To evaluate the measurements, plots can be created from the log files of the clients.
+If the log files were uploaded to the management host (using the \texttt{pos\_upload} command on the experiment nodes), you can find the files at the following location: \texttt{/srv/testbed/results/s\{gitlabUserID\}/default/\{timestamp\}}.
+The \texttt{pos allocate} command prints the exact location.
+You can choose any file format supported by iperf3 for your log files.
+We added a Jupyter notebook to plot the measurements to the template repository.
+
+The measurements should be visualized using a line plot.
+The y-axis shows the average packet rate that was measured for an individual measurement.
+The x-axis of the graphs shows the different packet rates that were configured during your series of measurements.
+The graph must contain two separate line plots, the first one showing the rate that was actually generated by the traffic source (Client 1), the second plot showing the number of packets received at the traffic sink (Client 2).
+The throughput must be given in packets per second (pps).
+Generate a separate graph for each of the given packet sizes.
+In the end, your notebook should contain 7 separate graphs, one for each packet size.
+Each graph should contain 20 measurement points---10 points for the average generation rate, 10 for the throughput of the router---in 2 line plots.
+You can use the \texttt{*.loop} files generated by pos to extract the data for a specific packet size.
+
+To evaluate the data we prepared an image for the testbed called \texttt{debian-trixie-acn-tutorial}.
+You can select the image using the \texttt{pos nodes image} command.
+We recommend using the router experiment node for evaluation as it has more RAM.
+The evaluator image has Jupyter already preinstalled.
+Before starting the SSH tunnel in the next step, try to log in to the machine with the booted image and perform the necessary steps to initialize the image.
+The SSH tunnel will only work after the initialization has been completed.
+To access the Jupyter notebook on the router experiment nodes we recommend using an SSH tunnel with testbed.acn as a jump host:
+
+\begin{lstlisting}[caption={SSH command to tunnel to router experiment node via the testbed management node. Replace \texttt{gitlabUserID} and \texttt{X} with the values of your actual setup.},label=lst:posexample]
+(*@\color{tDarkGreen}your-pc\%@*) ssh -L 1337:127.0.0.1:1337 -J (*@s\textbf{gitlabUserID}@*)@testbed.acn.net.cit.tum.de root@(*@i\textbf{X}@*)-router0
+\end{lstlisting}
+
+To copy the result files from the management host to the router node you can use \texttt{pos nodes copy}.
+We recommend to create a separate experiment script that configures the evaluator image, reboots the router node, and copies the experiment results to simplify the evaluation process.
+
+\subproblem{Add the prepared \texttt{project4.ipynb} containing the plotting scripts into the \texttt{router-project4} subfolder of your Git repository.}
+
+You can use your Jupyter notebook to create a short text answering the following questions:
+
+\begin{itemize}
+	\item Is there a trend for the beginning of packet loss?
+	\item What is more important: the raw transfer rate in Mbit/s or the packet rate?
+\end{itemize}
+
+\subproblem{Add your text to \texttt{project4.ipynb} in your Git repository.}
+
+Commit and \textbf{push} the contents of the \texttt{router-project4} subfolder in your Git repository.
+
+\problem[0.5]{Feedback on the project}
+
+The deadline for this problem is \textbf{\fourthdeadline}.
+
+The \texttt{project4.ipynb} notebook contains several questions on the project.
+You would help us if you could give us feedback about the project.
+
+\begin{itemize}
+	\item Did you like/dislike our testbed?
+	\item Did you like/dislike our Git infrastructure setup?
+	\item Do you have a feature request for our testbed/Git infrastructure?
+\end{itemize}
+
+\begin{itemize}
+	\item How much time did you spend on each problem?
+	\item Was the project too easy/too difficult/just right?
+	\item What did you like/dislike about the project?
+	\item What would you do to improve the project?
+\end{itemize}
+
+\subproblem{Write your answers into \texttt{project4.ipynb} of the previous subproblem.
+Do not forget to commit and push.}
+
+\bibliographystyle{plain}
+\bibliography{lit}
+
+\end{document}

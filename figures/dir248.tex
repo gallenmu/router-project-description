@@ -1,0 +1,54 @@
+\documentclass[beamer,multi=true,preview,tikz]{standalone}
+\usepackage{tcolor}
+
+\let\myshipout\shipout
+\begin{document}%
+\let\shipout\myshipout
+
+	\begin{standaloneframe}
+		\begin{tikzpicture}
+
+			\node (addr) [draw, rectangle, minimum width=6cm] {addr$_{24}$};
+			\node (addr2) at ([xshift=-.2pt] addr.east) [anchor=west, draw, rectangle, minimum width=2cm] {addr$_8$};
+
+			\node at (addr.north west) [anchor=south] {\tiny 0};
+			\node at (addr.north east) [anchor=south east, inner xsep = 0] {\tiny 23};
+			\node at (addr2.north east) [anchor=south] {\tiny 31};
+
+			\node (tbl24) at ([yshift=-1.2cm] addr.south west) [anchor=north west, draw, rectangle, minimum width=4cm, minimum height=2.5cm] {};
+			\node at (tbl24.north west) [anchor=south] {\tiny 0};
+			\node at (tbl24.north east) [anchor=south] {\tiny 15};
+			\node at (tbl24.north) [anchor=north] {TBL24};
+
+			\draw [-latex] ([yshift=-.6cm] addr.south) -| (tbl24.north);
+			\draw (addr.south) |- ([yshift=0.6cm] tbl24.north);
+
+			\node (tbllong) at ([xshift=2cm] tbl24.north east) [anchor=north west, draw, rectangle, minimum width=2cm, minimum height=1.8cm] {};
+			\node at (tbllong.north) [anchor=north] {TBLlong};
+			\node at (tbllong.north west) [anchor=south] {\tiny 0};
+			\node at (tbllong.north east) [anchor=south] {\tiny 7};
+
+			\node (entry) at ([yshift=-1cm] tbl24.north) [draw=tLightGray, fill=tLightGray, minimum width=4cm-.8pt] {\footnotesize \vphantom{0}};
+			\node (msb) at (entry.west) [anchor=west, draw=tLightGray, fill=tLightGray] {\footnotesize 1};
+			\node (lsb) at (entry.east) [anchor=east, draw=tLightGray, fill=tLightGray] {\tiny \textit{TBLlong index}};
+			\node at (msb.north east) [anchor=south east, inner xsep=0] {\tiny 1};
+			\draw (msb.north east) -- (msb.south east);
+
+			\node (entry) at ([yshift=-1cm] tbllong.north) [draw=tLightGray, fill=tLightGray, minimum width=2cm-.8pt] {\tiny \textit{next hop id}};
+
+			\node (entry) at ([yshift=.5cm] tbl24.south) [draw=tLightGray, fill=tLightGray, minimum width=4cm-.8pt] {\footnotesize \vphantom{0}};
+			\node (msb2) at (entry.west) [anchor=west, draw=tLightGray, fill=tLightGray] {\footnotesize 0};
+			\node (lsb2) at (entry.east) [anchor=east, draw=tLightGray, fill=tLightGray] {\tiny \textit{next hop id}};
+			\node at (msb2.north east) [anchor=south east, inner xsep=0] {\tiny 1};
+			\draw (msb2.north east) -- (msb2.south east);
+
+			\node (plus) at ([yshift=.6cm] tbllong.north) [circle, draw, inner sep = 0] {\tiny $\times$};
+			\draw[-latex] (addr2) -- (plus);
+			\draw (lsb.east) -- ([xshift=1cm] lsb.east);
+			\draw[-latex] ([xshift=1cm] lsb.east) |- (plus);
+			\draw[-latex] (plus) -- (tbllong.north);
+
+
+		\end{tikzpicture}%
+	\end{standaloneframe}
+\end{document}%

@@ -1,0 +1,16 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{tlogo}[2016/03/17 tlogo]
+
+\RequirePackage{tikz}
+\RequirePackage{tcolor}
+
+
+%\tLogo[color]{height}
+\newcommand{\tLogo}[2][tBlue]%
+{%
+	\begin{tikzpicture}[x=#2,y=#2]
+		\useasboundingbox (0.000,0.000) rectangle (1.897,1.000);
+	\end{tikzpicture}%
+}%
+
+\endinput

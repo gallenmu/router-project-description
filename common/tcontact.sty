@@ -1,0 +1,88 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{tcontact}[2016/03/18 contact information]
+
+\RequirePackage{pbox}
+\RequirePackage{tlogo}
+\RequirePackage{tlang}
+
+
+%\tHeader*[color]{height}
+\newif\iftcontact@displaytext
+\newlength{\tcontact@unitsize}
+\newlength{\tcontact@fontsize}
+\newcommand{\tcontact@header}[2][tBlue]%
+{%
+	\begingroup%
+	\setlength{\tcontact@unitsize}{#2}%
+	\setlength{\tcontact@fontsize}{\tcontact@unitsize}%
+	\divide\tcontact@fontsize 196608%
+	\multiply\tcontact@fontsize 65536%
+	\fontsize{\tcontact@fontsize}{\tcontact@fontsize}\selectfont%
+	\normalfont\sffamily%
+	\color{#1}%
+	\noindent%
+	\ifdefined\departmentlogo%
+		\ifdefined\chairname%
+		\else%
+			\departmentlogo[#1]{\tcontact@unitsize}%
+			\hspace*{0.5\tcontact@unitsize}%
+		\fi%
+	\fi%
+	\iftcontact@displaytext%
+		\pbox[b][\tcontact@unitsize][s]{\textwidth}{%
+			\strut\ifdefined\chairname\chairname\fi%
+			\vspace{\fill}\\%
+			\strut\ifdefined\departmentname\departmentname\fi%
+			\vspace{\fill}\\%
+			\strut\tname%
+		}%
+	\fi%
+	\hspace*{\fill}%
+	\tLogo[#1]{\tcontact@unitsize}%
+	\endgroup%
+}%
+\def\theader{%
+	\@ifstar%
+	{\tcontact@displaytextfalse\tcontact@header}%
+	{\tcontact@displaytexttrue\tcontact@header}%
+}%
+
+%\tFooter[Additional text]
+\newif\iftcontact@displaypage
+\newcommand{\tcontact@footer@typeset}{%
+	\begingroup%
+	\normalfont\sffamily%
+	\noindent%
+	\pbox[b]{\textwidth}{%
+		\pbox[t]{\textwidth}{%
+			\textbf{\tname}\\%
+			\ifdefined\departmentname\departmentname\fi\\%
+			\ifdefined\chairname\chairname\fi%
+		}%
+		\tcontact@footer@addtext%
+		\\%
+	}%
+	\hspace{0pt plus 1fill minus 1fill}%
+	\iftcontact@displaypage%
+		\textbf{\thepage}%
+	\fi%
+	\endgroup%
+}%
+\def\tcontact@footer@add[#1]{%
+	\g@addto@macro\tcontact@footer@addtext{%
+		\hspace{2em}%
+		\pbox[t]{\textwidth}{#1}%
+	}%
+	\@ifnextchar[{\tcontact@footer@add}{\tcontact@footer@typeset}%
+}%
+\def\tcontact@footer{%
+	\def\tcontact@footer@addtext{}%
+	\@ifnextchar[{\tcontact@footer@add}{\tcontact@footer@typeset}%
+}%
+\def\tfooter{%
+	\@ifstar%
+	{\tcontact@displaypagetrue\tcontact@footer}%
+	{\tcontact@displaypagefalse\tcontact@footer}%
+}%
+
+\endinput

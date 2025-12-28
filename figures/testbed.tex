@@ -1,0 +1,76 @@
+\documentclass[beamer,multi=true,preview,tikz]{standalone}
+\usepackage{tcolor}
+\usepackage{moeptikz}
+
+\usetikzlibrary{shapes.symbols}
+
+\let\myshipout\shipout
+\begin{document}%
+\let\shipout\myshipout
+
+	\newcommand*{\credit}{\text{\textcolor{red}{\LARGE \checkmark}}}
+	\newcommand*{\hcredit}{\text{\textcolor{red}{\large \checkmark}}}
+
+	\begin{standaloneframe}
+		\begin{tikzpicture}[
+		edge/.style={-latex,line width=1pt,draw=blue,text=blue},
+		number/.style={circle,draw=blue,inner sep=2pt, minimum size=5mm},
+		link/.style={line width=1pt}]%
+
+
+		\node (router) [server, minimum width=1.5cm, text width=3cm, align=center]{};
+		\node at (router.north) [anchor=south, inner sep=2mm] {Router};
+
+		\node (routerc1) at ([xshift=-.5cm] router.west) [anchor=east, fill=tOrange!10] {\texttt{enp1s0}};
+
+		\node (eth2) at ([xshift=.5cm] router.east) [anchor=west, fill=tLightBlue!50, text width=3cm, align=center] {\texttt{enp2s0f1}\\\texttt{192.168.2.1/24}};
+		\node (eth1) at ([yshift=.2cm] eth2.north) [anchor=south, fill=tLightBlue!50, text width=3cm, align=center] {\texttt{enp2s0f0}\\\texttt{192.168.1.1/24}};
+		\node (eth3) at ([yshift=-.2cm] eth2.south) [anchor=north, fill=tLightBlue!50, text width=3cm, align=center] {\texttt{enp2s0f2}\\\texttt{192.168.3.1/24}};
+
+		\node (eth1c1) at ([xshift=2cm,yshift=.8cm] eth1.east) [anchor=west, fill=tLightBlue!50, text width=3cm, align=center] {\texttt{enp2s0}\\\texttt{192.168.1.2/24}};
+		\node (eth1c2) at ([xshift=2cm] eth2.east) [anchor=west, fill=tLightBlue!50, text width=3cm, align=center] {\texttt{enp2s0}\\\texttt{192.168.2.2/24}};
+		\node (eth1c3) at ([xshift=2cm,yshift=-.8cm] eth3.east) [anchor=west, fill=tLightBlue!50, text width=3cm, align=center] {\texttt{enp2s0}\\\texttt{192.168.3.2/24}};
+
+		\node (client1) at ([xshift=.5cm] eth1c1.east) [anchor=west, server, minimum width=1.5cm, text width=3cm, align=center] {};
+		\node (client2) at ([xshift=.5cm] eth1c2.east) [anchor=west, server, minimum width=1.5cm, text width=3cm, align=center] {};
+		\node (client3) at ([xshift=.5cm] eth1c3.east) [anchor=west, server, minimum width=1.5cm, text width=3cm, align=center] {};
+
+		\node at (client1.north) [anchor=south, inner sep=2mm] {Client 1};
+		\node at (client2.north) [anchor=south, inner sep=2mm] {Client 2};
+		\node at (client3.north) [anchor=south, inner sep=2mm] {Client 3};
+
+		\node (mgmtc1) at ([xshift=.5cm] client1.east) [anchor=west, fill=tOrange!10] {\texttt{enp1s0}};
+		\node (mgmtc2) at ([xshift=.5cm] client2.east) [anchor=west, fill=tOrange!10] {\texttt{enp1s0}};
+		\node (mgmtc3) at ([xshift=.5cm] client3.east) [anchor=west, fill=tOrange!10] {\texttt{enp1s0}};
+
+		%\draw (hosta) -- (switch1) node [midway, fill=white] {host bw};
+		\draw[thick,tBlue] (eth1.east) -- (eth1c1.west);
+		\draw[thick,tBlue] (eth2.east) -- (eth1c2.west);
+		\draw[thick,tBlue] (eth3.east) -- (eth1c3.west);
+
+		\node (mgmt) at ([xshift=-3cm] routerc1.west) [server, minimum width=1.5cm, text width=3cm, align=center]{};
+		\node at (mgmt.north) [anchor=south, text width=2.5cm, inner sep=2mm, align=center] {Management\\ host};
+
+		\draw[thick,tOrange] (mgmt.east) -- (routerc1.west);
+		\draw[thick,tOrange] ([xshift=-.25cm] mgmt.south) |- ([yshift=-.75cm] eth1c3.south) - | ([xshift=.75cm] mgmtc1.east) -- (mgmtc1.east);
+		\draw[thick,tOrange] (mgmt.south) |- ([yshift=-.5cm] eth1c3.south) - | ([xshift=.5cm] mgmtc2.east) -- (mgmtc2.east);
+		\draw[thick,tOrange] ([xshift=.25cm] mgmt.south) |- ([yshift=-.25cm] eth1c3.south) - | ([xshift=.25cm] mgmtc3.east) -- (mgmtc3.east);
+
+		\node (internet) at ([xshift=-3cm] mgmt.west) [draw, cloud, inner sep=0, fill = tLightGray!50, minimum width = 2.5cm, minimum height = 1.6cm] {Internet};
+		\draw[thick] (mgmt.west) -- (internet.east);
+
+		%\visible<2>{
+		%	\path[edge] (stub) to[bend left] node[number,above,xshift=-2mm] {2} (resolver);
+		%	\path[edge] (resolver) to[bend left=10] node[number,above,yshift=1mm] {3} (root);
+		%	\path[edge] (root) to[bend left] node[number,below,yshift=-1mm] {4} (resolver);
+		%	\path[edge] (resolver) to[bend left] node[number,above,xshift=2mm] {5} (netdns);
+		%	\path[edge] (netdns) to[bend left] node[number,below,yshift=-1mm] {6} (resolver);
+		%	\path[edge] (resolver) to[bend left] node[number,above,xshift=3mm] {7} (bifrost);
+		%	\path[edge] (bifrost) to[bend left] node[number,below,xshift=-3mm] {8} (resolver);
+		%	\path[edge] (resolver) to[bend left] node[number,above,yshift=-1mm,xshift=-2mm] {9} (stub);
+		%	\path[edge] (stub) to[bend left] node[number,below,yshift=-1mm] {10} (pc1);
+		%}
+		\end{tikzpicture}%
+	\end{standaloneframe}
+
+\end{document}%

@@ -1,0 +1,76 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{tlang}[2016/03/18 language]
+
+\RequirePackage[english,ngerman]{babel}
+\RequirePackage[english=usenglishmax,ngerman=ngerman-x-latest]{hyphsubst}
+
+
+% language options
+\DeclareOption{english}{
+	\AtEndOfPackage{\selectlanguage{english}}
+	\AtBeginDocument{\selectlanguage{english}}
+}
+\DeclareOption{german}{
+	\AtEndOfPackage{\selectlanguage{ngerman}}
+	\AtBeginDocument{\selectlanguage{ngerman}}
+}
+\DeclareOption{ngerman}{
+	\AtEndOfPackage{\selectlanguage{ngerman}}
+	\AtBeginDocument{\selectlanguage{ngerman}}
+}
+
+% general t option
+\DeclareOption{t}{
+	\def\tnameenglish{University}
+	\def\tnamegerman{Universit\"at}
+	\addto\captionsenglish{\def\tname{\tnameenglish}}
+	\addto\captionsngerman{\def\tname{\tnamegerman}}
+	\let\tlang@departmentnameenglish\@undefined
+	\let\tlang@departmentnamegerman\@undefined
+	\let\departmentlogo\@undefined
+	\let\tlang@chairnameenglish\@undefined
+	\let\tlang@chairnamegerman\@undefined
+	\let\chairhead\@undefined
+}
+
+% department options
+\newcommand{\tlang@define@department}[3]
+{
+	\expandafter\def\csname#1nameenglish\endcsname{#2}
+	\expandafter\def\csname#1namegerman\endcsname{#3}
+	\addto\captionsenglish{\expandafter\def\csname#1name\endcsname{\csname#1nameenglish\endcsname}}
+	\addto\captionsngerman{\expandafter\def\csname#1name\endcsname{\csname#1namegerman\endcsname}}
+	\DeclareOption{#1}{
+		\ds@t
+		\def\departmentname{\csname#1name\endcsname}
+		\def\departmentlogo{\csname#1Logo\endcsname}
+	}
+}
+\tlang@define@department{IN}{Department of Computer Science}{Fakultät für Informatik}
+
+% chair options
+\newcommand{\tlang@define@chair}[5]
+{
+	\expandafter\def\csname#1nameenglish\endcsname{#3}
+	\expandafter\def\csname#1namegerman\endcsname{#4}
+	\addto\captionsenglish{\expandafter\def\csname#1name\endcsname{\csname#1nameenglish\endcsname}}
+	\addto\captionsngerman{\expandafter\def\csname#1name\endcsname{\csname#1namegerman\endcsname}}
+	\expandafter\def\csname#1head\endcsname{#5}
+	\DeclareOption{#1}{
+		\csname ds@#2\endcsname
+		\def\chairname{\csname#1name\endcsname}
+		\def\chairhead{\csname#1head\endcsname}
+	}
+}
+\tlang@define@chair{NET}{IN}%
+	{Chair of Computer Networks}%
+	{Lehrstuhl f\"ur Computernetzwerke}%
+	{Prof.\ A. Y. Mous, Ph.\,D.}%
+
+% unknown options
+\DeclareOption*{}
+
+\ExecuteOptions{ngerman,TUM}
+\ProcessOptions\relax
+
+\endinput

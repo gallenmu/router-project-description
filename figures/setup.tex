@@ -1,0 +1,57 @@
+\documentclass[beamer,multi=true,preview,tikz]{standalone}
+\usepackage{tcolor}
+\usepackage{moeptikz}
+
+\let\myshipout\shipout
+\begin{document}%
+\let\shipout\myshipout
+
+	\newcommand*{\credit}{\text{\textcolor{red}{\LARGE \checkmark}}}
+	\newcommand*{\hcredit}{\text{\textcolor{red}{\large \checkmark}}}
+
+	\begin{standaloneframe}
+		\begin{tikzpicture}[
+		edge/.style={-latex,line width=1pt,draw=blue,text=blue},
+		number/.style={circle,draw=blue,inner sep=2pt, minimum size=5mm},
+		link/.style={line width=1pt}]%
+
+
+		\node (router) [server, minimum width=1.5cm, text width=3cm, align=center]{};
+		\node at (router.north) [anchor=south, inner sep=2mm] {Router};
+
+		\node (eth2) at ([yshift=-.2cm] router.south) [anchor=north, fill=tLightGray!50, text width=3cm, align=center] {\texttt{eth2}\\\texttt{192.168.0.1/24}};
+		\node (eth1) at ([xshift=-.2cm] eth2.west) [anchor=east, fill=tLightGray!50, text width=3cm, align=center] {\texttt{eth1}\\\texttt{10.0.0.1/24}};
+		\node (eth3) at ([xshift=.2cm] eth2.east) [anchor=west, fill=tLightGray!50, text width=3cm, align=center] {\texttt{eth3}\\\texttt{172.16.0.1/24}};
+
+		\node (client1) at ([yshift=-3cm, xshift=-1cm] eth1.south) [anchor=north, server, minimum width=1.5cm, text width=3cm, align=center] {};
+		\node (client2) at ([yshift=-3cm] eth2.south) [anchor=north, server, minimum width=1.5cm, text width=3cm, align=center] {};
+		\node (client3) at ([yshift=-3cm, xshift=1cm] eth3.south) [anchor=north, server, minimum width=1.5cm, text width=3cm, align=center] {};
+
+		\node (eth1c1) at ([yshift=.2cm] client1.north) [anchor=south, fill=tLightGray!50, text width=3cm, align=center] {\texttt{eth1}\\\texttt{10.0.0.2/24}};
+		\node (eth1c2) at ([yshift=.2cm] client2.north) [anchor=south, fill=tLightGray!50, text width=3cm, align=center] {\texttt{eth1}\\\texttt{192.168.0.2/24}};
+		\node (eth1c3) at ([yshift=.2cm] client3.north) [anchor=south, fill=tLightGray!50, text width=3cm, align=center] {\texttt{eth1}\\\texttt{172.16.0.2/24}};
+
+		\node at (client1.south) [anchor=north, inner sep=2mm] {Client 1};
+		\node at (client2.south) [anchor=north, inner sep=2mm] {Client 2};
+		\node at (client3.south) [anchor=north, inner sep=2mm] {Client 3};
+
+		%\draw (hosta) -- (switch1) node [midway, fill=white] {host bw};
+		\draw (eth1) -- (eth1c1);
+		\draw (eth2) -- (eth1c2);
+		\draw (eth3) -- (eth1c3);
+
+		%\visible<2>{
+		%	\path[edge] (stub) to[bend left] node[number,above,xshift=-2mm] {2} (resolver);
+		%	\path[edge] (resolver) to[bend left=10] node[number,above,yshift=1mm] {3} (root);
+		%	\path[edge] (root) to[bend left] node[number,below,yshift=-1mm] {4} (resolver);
+		%	\path[edge] (resolver) to[bend left] node[number,above,xshift=2mm] {5} (netdns);
+		%	\path[edge] (netdns) to[bend left] node[number,below,yshift=-1mm] {6} (resolver);
+		%	\path[edge] (resolver) to[bend left] node[number,above,xshift=3mm] {7} (bifrost);
+		%	\path[edge] (bifrost) to[bend left] node[number,below,xshift=-3mm] {8} (resolver);
+		%	\path[edge] (resolver) to[bend left] node[number,above,yshift=-1mm,xshift=-2mm] {9} (stub);
+		%	\path[edge] (stub) to[bend left] node[number,below,yshift=-1mm] {10} (pc1);
+		%}
+		\end{tikzpicture}%
+	\end{standaloneframe}
+
+\end{document}%
