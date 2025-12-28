@@ -53,10 +53,14 @@ For this project, we use Git to handle the submissions.
 You have been assigned a personal repository during the registration for this exercise.
 Use this repository to hand in your submissions before the respective deadlines.
 
-\section{Testbed}
+\section{Infrastructure}
 
 We provide scripts to create a simple network topology for developing and testing your software router.
-You can use the testbed facilities provided by our department.
+You can either run them on your own machine to set up the topology of the project or use one of remotely accessible workstations in our lab.
+
+\subsection{Setting up the Development Topology}
+
+
 
 \subsection{Accessing the Experiment Nodes}
 
@@ -101,7 +105,6 @@ To set up the nodes that are currently in a non-booted state, several steps have
 \end{enumerate}
 
 Listing~\ref{lst:posalal} lists the respective commands to perform the previously listed steps.
-We also provide a more extensive example script\footnotemark[2]\footnotetext[2]{\href{\posexampleslink}{\posexampleslink}}.
 
 \begin{lstlisting}[caption={Allocating and preparing an experiment node with id \texttt{i0-client1}},label=lst:posalal]
 (*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos allocations allocate i0-client1
@@ -131,7 +134,7 @@ You must use this version for all of the problems of this project to get the bon
 You can get it using the command in Listing~\ref{lst:dpdkrepo}:
 
 \begin{lstlisting}[basicstyle=\fontsize{7}{8}\selectfont\ttfamily, caption={Cloning the DPDK framework repository},label=lst:dpdkrepo]
-git clone (*@\frameworkrepo@*)
+git clone (*@\frameworklink@*)
 \end{lstlisting}
 
 
@@ -197,7 +200,6 @@ The same steps must be executed on all three client nodes.
 However, the configured addresses differ slightly between clients.
 To handle this problem efficiently, pos offers the possibility to parameterize scripts on a per-node basis.
 Parameters can be defined in YAML files, configured on the management node (\texttt{pos allocations set\_variables}), and queried on the experiment nodes (\texttt{pos\_get\_variable}).
-An example for such a configuration can be found in the example code at\\ \texttt{\href{\posexampleslink}{\posexampleslink}}.
 
 \subproblem{Create a script that configures the three clients (\texttt{client.sh}, \texttt{client1.yml}, \texttt{client2.yml}, and \texttt{client3.yml}) and put them into the \texttt{router-project1/client} subfolder in your Git repository.}
 
@@ -455,7 +457,6 @@ One measurement should last 30 seconds.
 The experiment scripts can be used to automate the entire benchmarking process, i.e., setting up the experiment nodes, starting the router and the packet generator, and uploading the result files to the management host.
 The iperf3 client should be started on Client 1, the iperv3 server on Client 2.
 
-\textbf{Note:} We added an example to demonstrate the usage of loop variables at:\\ \texttt{\href{\posexampleslink}{\posexampleslink}}.
 
 \subproblem{Specify the benchmarking code and the loop variables in the respective files of the \texttt{router-project4} subfolder in your Git repository.}
 
