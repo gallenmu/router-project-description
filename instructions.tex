@@ -1,6 +1,6 @@
-\documentclass[NET,a4paper,9pt,english]{ttutorial}
+\documentclass[NET,a4paper,9pt,english]{tumtutorial}
 
-\usepackage{tlang}
+\usepackage{tumlang}
 \usepackage{packages}
 \usepackage{nonbeamerpackages}
 \usepackage{microtype}
@@ -12,20 +12,20 @@
 \lstset{basicstyle=\small\ttfamily,
   showstringspaces=false,
   captionpos=b,
-  backgroundcolor=\color{tLightBlue!10},
+  backgroundcolor=\color{TUMLightBlue!10},
   escapechar=`,
   escapeinside={(*@}{@*)},
     columns=fullflexible
 }
 
-\lecture{Advanced Computer Networks}
-\module{201}
+\lecture{Advanced Computer Networking}
+\module{IN2097}
 \semester{Winter Semester\,2025/26}
 \tutorial{Designing and Implementing a Software Router}
 \assistants{~}
 \assistantsmail{~}
-\lecturer{Anonymous}
-\lecturermail{anon@ymo.us}
+\lecturer{Sebastian Gallenmüller, Stefan Lachnit, Manuel Simon}
+\lecturermail{gallenmu@net.in.tum.de, lachnit@net.in.tum.de, simonm@net.in.tum.de}
 %\deadline[]{October 12 2016}
 %\deadline[Abgabe bis sp\"atesntes \thedeadline{} \"uber Git.]{20.04.2016}
 %\deadline{20.04.2016}
@@ -55,75 +55,39 @@ Use this repository to hand in your submissions before the respective deadlines.
 
 \section{Infrastructure}
 
-We provide scripts to create a simple network topology for developing and testing your software router.
-You can either run them on your own machine to set up the topology of the project or use one of remotely accessible workstations in our lab.
+We provide scripts to create a 4-node network topology for developing and testing your software router.
+All subsequent steps assume that you are logged in into the workstation via ssh.
+In case you prefer to use your own machine, you can also execute them there.
 
 \subsection{Setting up the Development Topology}
 
+Execute the commands in Listing~\ref{lst:setuprepo} to create the 4-node router topology (cf. Figure~\ref{fig:setup}).
+We assume that your local account is called \texttt{student}.
+Please exchange that for your actual account name.
 
+\begin{lstlisting}[caption={Commands to create 4-node topology},label=lst:setuprepo]
+(*@\color{TUMBlue}student@workstation\%@*) git clone (*@\setuplink@*) /home/student/setup-script
+(*@\color{TUMBlue}student@workstation\%@*) cd /home/student/setup-script
+(*@\color{TUMBlue}student@workstation\%@*) ./install_deps.sh
+\end{lstlisting}
+
+\begin{figure}%
+	\centering%
+	\includegraphics{figures/setup}%
+	\caption{4-node network topology}%
+	\label{fig:setup}%
+\end{figure}
 
 \subsection{Accessing the Experiment Nodes}
 
-Figure~\ref{fig:setup} shows the topology used for implementing this project.
-A router node and three client nodes are available.
-The router is connected to each client via a separate connection.
-The router node has more RAM (8\,GB) and three CPU cores compared to the client nodes, which have 4\,GB of RAM and a single virtual CPU core.
-Every machine has a management interface called \texttt{enp1s0} to connect the respective experiment node to the management node.
-This interface provides SSH and Internet connectivity, i.e., this connection will not be interrupted when messing around with the other interfaces and DPDK.
+The commands in Listing~\ref{lst:routerlogin} demonstrate the login to the router VM.
+Logging in to the respective clients works analogously when \texttt{router} with the names of the respective \texttt{client1} -- \texttt{client3}.
 
-Participants get their own set of experiment nodes for the project.
-The names of the experiment nodes can be queried using the pos CLI, shown in Listing~\ref{lst:posnoli}.
-This command outputs a table that lists the names (\texttt{id}s) of all available nodes and additional information, such as the configured image.
-
-\begin{lstlisting}[caption={pos command to list the available nodes of the testbed},label=lst:posnoli,showspaces=False, keepspaces=True]
-(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes list
-
-id          type  status       allocation                   image            updated
-
-i0-client1  host  ERR booting  s16851_231103_210856_811477  debian-trixie    48h
-i0-client2  host  booted       s16851_231103_213724_568848  debian-trixie    48h
-i0-client3  host  unknown      None                         boot-local       6d
-i0-router0  host  unknown      None                         boot-local       6d
-\end{lstlisting}
-
-To log in to a specific node, use the SSH command on the management node followed by the ID of the respective experiment node.
-Keep in mind that the node has to be booted before it can be accessed.
-Listing~\ref{lst:sshexnode} shows several nodes.
-According to the printed output, only the experiment node with the ID \texttt{i0-client2} is currently in a booted state and can be accessed via SSH.
-
-\begin{lstlisting}[caption={Logging in to a booted experiment node},label=lst:sshexnode]
-(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) ssh i0-client2
-\end{lstlisting}
-
-To set up the nodes that are currently in a non-booted state, several steps have to be performed:
-
-\begin{enumerate}
-  \item Allocate the respective node(s)
-  \item Configure an image to be booted
-  \item Reset the machines to load the configured image
-  \item Wait for the machine to become available
-\end{enumerate}
-
-Listing~\ref{lst:posalal} lists the respective commands to perform the previously listed steps.
-
-\begin{lstlisting}[caption={Allocating and preparing an experiment node with id \texttt{i0-client1}},label=lst:posalal]
-(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos allocations allocate i0-client1
-Allocation ID: s27161_251021_151240_258728 (i0-client1)
-Results in /srv/testbed/results/s27161/default/2025-10-21_15-12-40_258728
-(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes image i0-client1 debian-trixie
-(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes reset i0-client1
-\end{lstlisting}
-\pagebreak
-
-\subsection{Rebooting Experiment Nodes}
-
-Nodes can be rebooted from the management node using the command in Listing~\ref{lst:posnoreset}.
-This also works if the connection between the experiment node and the management node is no longer available, e.g., if the NIC driver was removed.\\
-\textbf{Important note:} All experiment nodes use RAM disks as storage; {\bfseries resetting a node erases everything that was written to this storage}.
-Only your home folder on the management node is permanent.
-
-\begin{lstlisting}[caption={pos command to reboot a node with id \texttt{i0-client1}},label=lst:posnoreset]
-(*@\color{blue}testbed.acn.net.cit.tum.de\%@*) pos nodes reset i0-client1
+\begin{lstlisting}[caption={Example logging into the router node},label=lst:routerlogin]
+(*@\color{TUMBlue}student@workstation\%@*) cd /home/student/setup-script
+(*@\color{TUMBlue}student@workstation\%@*) vagrant ssh router
+(*@\color{TUMBlue}vagrant@router\%@*) sudo -i
+(*@\color{TUMBlue}root@router\%@*) ...
 \end{lstlisting}
 
 \subsection{DPDK Framework}
@@ -131,27 +95,13 @@ Only your home folder on the management node is permanent.
 To implement your router, we provide a framework, containing DPDK and a simple forwarding application based on DPDK.
 We use a slightly adapted version of DPDK for this project.
 You must use this version for all of the problems of this project to get the bonus.
-You can get it using the command in Listing~\ref{lst:dpdkrepo}:
+You can get it using the command in Listing~\ref{lst:dpdkrepo}.
 
-\begin{lstlisting}[basicstyle=\fontsize{7}{8}\selectfont\ttfamily, caption={Cloning the DPDK framework repository},label=lst:dpdkrepo]
-git clone (*@\frameworklink@*)
+\textbf{Note:} The DPDK framework should be cloned on the router node.
+
+\begin{lstlisting}[caption={Cloning the DPDK framework repository},label=lst:dpdkrepo]
+(*@\color{TUMBlue}root@router\%@*) git clone (*@\frameworklink@*)
 \end{lstlisting}
-
-
-\subsection{Template Repository}
-\label{subsec:template}
-
-The submission follows a specific file and folder structure.
-To simplify the creation of this folder structure, we provide a template that can simply be merged into your own repository.
-To merge the folder structure into your own personal repository, execute the commands of Listing~\ref{lst:merge}.
-
-\begin{lstlisting}[caption={Merging the router-project branch},label=lst:merge]
-(*@\color{tDarkGreen}your-pc\%@*) git remote add template git@gitlab.lrz.de:acn/terms/2025ws/template.git
-(*@\color{tDarkGreen}your-pc\%@*) git remote update
-(*@\color{tDarkGreen}your-pc\%@*) git merge --allow-unrelated-histories template/router-project
-\end{lstlisting}
-
-After merging commit and push your changes.
 
 \pagebreak
 
@@ -163,66 +113,48 @@ This exercise is designed to get to know the testbed and to set up the DPDK fram
 As part of this setup must be repeated in case of a node reboot, you create scripts to automate this step.
 Furthermore, a simple DPDK forwarding example is used and extended to test your setup.
 
-Use the commands specified in Subsection~\ref{subsec:template} to create the folder structure required for submission.
-
 \paragraph{Default route}
 You are connected to an experiment node via SSH.
 Your SSH connection uses the default route installed on your local machine.
 
 \subproblem{Why is it a horrible idea to remove this default route? Put your answer into a file named \texttt{answer.md} in the \texttt{router-project1} subfolder of your Git repository.}
 
-\paragraph{Experiment script}
-Create an experiment script that allocates all four experiment nodes, loads the provided parameter YAML files for the respective nodes, configures the image, and finally reboots all nodes with the configured image.
-After that, the experiment script should execute the \texttt{client.sh} and \texttt{router.sh} scripts in the \texttt{router-project1/\{client,router\}} folder for the clients and router on the respective experiment nodes.
-These experiment node scripts are currently empty.
-The following subproblems will provide content for both scripts.
-
-\textbf{Hint:} Have a look at the example script\footnotemark[2].
-
-\subproblem{Put the final script (\texttt{experiment.sh}) in the \texttt{router-project1} subfolder of your Git repository.}
-
 \paragraph{Clients}
-The configuration for the client experiment nodes involves three steps:
+The configuration for the clients involves three steps:
 \vspace{-2ex}
 \begin{enumerate}
-	\itemsep0pt
-	\item Assign the correct IP addresses (see Figure~\ref{fig:setup})
-	\item Set up the interfaces
-	\item Configure the routes to their respective neighboring clients
+        \itemsep0pt
+        \item Assign the correct IP addresses (see Figure~\ref{fig:setup})
+        \item Set the interfaces up
+        \item Configure the routes to their respective neighboring clients
 \end{enumerate}
 \vspace{-2ex}
-These steps must be repeated after a reboot of a node.
+These steps must be repeated after a reboot of the VM.
 Create a script to automate these steps for each client individually.
 Use the Linux tool \texttt{ip}~\cite{ipmanpage} for configuration (no credits for \texttt{ifconfig}).
-After executing the script, the node must still be reachable over SSH via the management interface.
+After executing the script, the VM must still be reachable over SSH via the management interface.
 
-The same steps must be executed on all three client nodes.
-However, the configured addresses differ slightly between clients.
-To handle this problem efficiently, pos offers the possibility to parameterize scripts on a per-node basis.
-Parameters can be defined in YAML files, configured on the management node (\texttt{pos allocations set\_variables}), and queried on the experiment nodes (\texttt{pos\_get\_variable}).
-
-\subproblem{Create a script that configures the three clients (\texttt{client.sh}, \texttt{client1.yml}, \texttt{client2.yml}, and \texttt{client3.yml}) and put them into the \texttt{router-project1/client} subfolder in your Git repository.}
+\subproblem{Create three scripts that configure the clients (\texttt{client1.sh}, \texttt{client2.sh} and \texttt{client3.sh}) and put them into the \texttt{router-project1} subfolder in your git repository.}
 
 \paragraph{Router}
-The steps to set up and compile the DPDK framework can be taken from the README file in the framework repository\footnotemark[3]\footnotetext[3]{\href{\frameworklink}{\frameworklink}}.
+The steps to set up and compile the DPDK framework can be taken from the README file in the framework repository (\texttt{\frameworklink}).
 Keep in mind that a configuration of the interfaces via standard Linux tools is not possible after the interfaces are managed by the DPDK application.
 DPDK uses increasing numeric interface identifiers ordered by the PCI address of the device, i.e., the router uses the interface ids 0 to 2 if all VirtIO interfaces are bound to DPDK.
 
-The DPDK setup must be repeated after a restart.
-Create a script to automate these steps so that a DPDK application can be started after running this script.
-%Try to be as efficient as possible, i.e., avoid unnecessary steps such as compiling DPDK everytime the machine is rebooted.
+Part of the DPDK setup must be repeated after a restart.
+Create a script to automate these steps that a DPDK application can be started after running this script.
+Try to be as efficient as possible, i.e., avoid unnecessary steps such as compiling dpdk everytime the machine is rebooted.
 
-\textbf{Hint:} You can reboot any experiment node anytime from the management node to test your script.
+\textbf{Hint:} You can reboot any VM anytime using the command \texttt{reboot}.
+The VM will be reachable again after a approximately 1\,min.
 
-%\textbf{Note:} The interfaces called \texttt{eth0} use a realtek driver called \textbf{\texttt{8139cp}}.
-%Do \textbf{not} unload this driver to keep your node accessible.
-%The other interfaces use the \texttt{virtio} driver, so it is safe to unload this driver without killing the SSH connection.
+\textbf{Note:} The interfaces called \texttt{eth0} use a realtek driver called \textbf{\texttt{8139cp}}.
+Do \textbf{not} unload this driver to keep your VM accessible.
+The other interfaces use the \texttt{virtio} driver, so it is safe to unload this driver without killing the SSH connection.
 
-\pagebreak
-\textbf{Note:} Interfaces that are bound to the DPDK driver will \textbf{NOT} be listed in tools such as \texttt{ip} any longer.
+\textbf{Additional note:} Interfaces that are bound to the DPDK driver will \textbf{NOT} be listed in tools such as \texttt{ip} any longer.
 
-\subproblem{Create a script that configures the router (\texttt{router.sh}) and put it into the \texttt{router-project1/router} subfolder in your Git repository.}
-
+\subproblem{Create a script that configures the router (\texttt{router.sh}) and put it into the \texttt{router-project1} subfolder in your git repository.}
 
 \paragraph{Forwarder test}
 
@@ -429,7 +361,6 @@ The traffic sink runs iperf3 in server mode, the traffic source runs iperf3 in c
 Use iperf3 in UDP mode (\texttt{-u}) to be able to control the packet size with \texttt{-l}.
 
 You can find prepared files in the template repository that define the structure to be used for this problem.
-Subsection~\ref{subsec:template} explains how to access this template.
 The template repository contains the same experiment files already defined in Problem 1.
 The code of Problem 1 can be reused for Problem 4.
 For Problem 4, three measurement scripts were included (\texttt{client1-measurement.sh}, \texttt{client2-measurement.sh}, and \texttt{router-measurement.sh}) and a file to specify the loop variables used for benchmarking (\texttt{loop-variables.yml}).
@@ -485,7 +416,7 @@ The SSH tunnel will only work after the initialization has been completed.
 To access the Jupyter notebook on the router experiment nodes we recommend using an SSH tunnel with testbed.acn as a jump host:
 
 \begin{lstlisting}[caption={SSH command to tunnel to router experiment node via the testbed management node. Replace \texttt{gitlabUserID} and \texttt{X} with the values of your actual setup.},label=lst:posexample]
-(*@\color{tDarkGreen}your-pc\%@*) ssh -L 1337:127.0.0.1:1337 -J (*@s\textbf{gitlabUserID}@*)@testbed.acn.net.cit.tum.de root@(*@i\textbf{X}@*)-router0
+(*@\color{TUMDarkGreen}your-pc\%@*) ssh -L 1337:127.0.0.1:1337 -J (*@s\textbf{gitlabUserID}@*)@testbed.acn.net.cit.tum.de root@(*@i\textbf{X}@*)-router0
 \end{lstlisting}
 
 To copy the result files from the management host to the router node you can use \texttt{pos nodes copy}.

@@ -1,0 +1,222 @@
+%
+% tumbeamer.cls
+%
+
+%----------------------------------------------------------------------
+% Identify class
+%
+\NeedsTeXFormat{LaTeX2e}[1999/12/01]
+\ProvidesPackage{tumtutorial}%
+    [2016/04/12 v0.1 %
+    tumtutorial.cls tutorial class]
+
+%----------------------------------------------------------------------
+\RequirePackage{tumcontact}
+\RequirePackage{geometry}
+\RequirePackage{calc}
+\RequirePackage[font=footnotesize,labelfont=bf]{caption}
+\RequirePackage{titlesec}
+\RequirePackage{titleps}
+\RequirePackage{etoolbox}
+
+\newgeometry{%
+	top        = 1cm,
+	bottom     = 1cm,
+	left       = 2cm,
+	right      = 2cm,
+	headheight = 1cm,
+	headsep    = 1cm,
+	footskip   = 1.5cm,
+	includehead,
+	includefoot,
+}
+
+\newpagestyle{tumtutorial}{%
+	\sethead{}{\TUMheader{1cm}}{}
+	\setfoot{%
+		\footnotesize%
+		\parbox[b]{.6\textwidth}{%
+			\textbf{\thelecturer}\\
+			\texttt{\thelecturermail}
+		}%
+		\parbox[b]{.15\textwidth}{%
+			\theassistants\\
+			\texttt{\theassistantsmail}
+		}%
+	}{}{\footnotesize\bfseries\thepage}
+}
+\pagestyle{tumtutorial}
+
+
+\edef\tumtutorialsolution{solution}
+\edef\tumtutorialjobname{\jobname}
+\edef\tumtutorialsolution{\meaning\tumtutorialsolution}
+\edef\tumtutorialjobname{\meaning\tumtutorialjobname}
+\newif\ifsolution
+\ifx\tumtutorialsolution\tumtutorialjobname%
+	\solutiontrue
+\else
+	\solutionfalse
+\fi
+
+\setlength{\parskip}{\baselineskip-1ex}
+\setlength{\parindent}{0pt}
+\setlength{\skip\footins}{0pt plus 1fill}
+
+\preto{\@verbatim}{\topsep=0pt}
+
+
+\def\tumtutorial@lecture{}
+\def\tumtutorial@module{}
+\def\tumtutorial@semester{}
+\def\tumtutorial@tutorial{}
+\def\tumtutorial@deadlinenote{}
+\def\thedeadline{}
+\def\thelecturer{}
+\def\thelecturermail{}
+
+\newcommand{\lecture}[1]{%
+	\edef\tumtutorial@lecture{#1}%
+}
+\newcommand{\module}[1]{%
+	\edef\tumtutorial@module{#1}%
+}
+\newcommand{\semester}[1]{%
+	\edef\tumtutorial@semester{#1}%
+}
+\newcommand{\tutorial}[1]{%
+	\edef\tumtutorial@tutorial{#1}%
+}
+\newcommand{\deadline}[2][\tumtutorial@deadlinedefnote]{%
+	\edef\thedeadline{#2}%
+	\def\tumtutorial@deadlinenote{#1}
+}
+\newcommand{\lecturer}[1]{%
+	\edef\thelecturer{#1}%
+}
+\newcommand{\lecturermail}[1]{%
+	\edef\thelecturermail{#1}%
+}
+
+\newlength{\tumtutorialtotcredits}
+\setlength{\tumtutorialtotcredits}{0pt}
+
+\renewcommand{\maketitle}{%
+	\begin{center}
+		\Large\bfseries%
+		\tumtutorial@lecture\\
+		\normalsize\tumtutorial@module, \tumtutorial@semester
+		\vskip1ex
+		\tumtutorial@tutorial
+		\ifnum\tumtutorialtotcredits=65536\relax%
+			\ \ (\SI{\strip@pt\tumtutorialtotcredits}{\,\tumtutorial@creditlabel})%
+		\else\ifnum\tumtutorialtotcredits>0\relax%
+			\ \ (\SI{\strip@pt\tumtutorialtotcredits}{\,\tumtutorial@creditslabel})%
+		\fi\fi
+		\ifx\thedeadline\@empty\else
+			\\\vskip1ex\textbf{\tumtutorial@deadlinenote}
+		\fi
+	\end{center}
+	\setlength{\tumtutorialtotcredits}{0pt}
+}
+
+\AtEndDocument{%
+	\immediate\write\@auxout{\global\tumtutorialtotcredits \the\tumtutorialtotcredits}%
+}
+
+
+\newcounter{problem}
+\setcounter{problem}{0}
+\newcounter{subproblem}[problem]
+\setcounter{subproblem}{0}
+
+\renewcommand{\thesubproblem}{\alph{subproblem})}
+
+\newlength{\tumtutorial@credits}
+
+\newcommand{\problem}[2][]{%
+	\vspace{\baselineskip}%
+	\refstepcounter{problem}%
+	\Large\textbf{\tumtutorial@problemlabel{} \theproblem}%
+	\normalsize\quad \textbf{#2}%
+	\ifx#1\@empty\else%
+		\setlength{\tumtutorial@credits}{#1pt}
+		\addtolength{\tumtutorialtotcredits}{\tumtutorial@credits}
+		\ifnum\tumtutorial@credits=65536% MAURICE MAGIC NUMBER
+			\hfill\textbf{\SI{\strip@pt\tumtutorial@credits}{\,\tumtutorial@creditlabel}}%
+		\else
+			\hfill\textbf{\SI{\strip@pt\tumtutorial@credits}{\,\tumtutorial@creditslabel}}%
+		\fi
+	\fi
+
+	% empty line enforce new paragraph
+}
+
+\newcommand{\tumtutorial@subproblem}[1]{%
+	\refstepcounter{subproblem}%
+	\textbf{\thesubproblem}#1\ %
+}
+
+\def\subproblem{\@ifstar{\tumtutorial@subproblem{*}}{\tumtutorial@subproblem{}}}
+
+\newcommand{\solution}[2][]{%
+	\ifsolution%
+		\color{blue}%
+		#2%
+		\normalcolor%
+	\else%
+		#1%
+	\fi%
+}
+
+
+
+\addto\captionsngerman{%
+	\def\tumtutorial@problemlabel{Aufgabe}
+	\def\tumtutorial@deadlinedefnote{Abgabe bis sp\"atestens \thedeadline}
+	\def\tumtutorial@creditlabel{Punkt}
+	\def\tumtutorial@creditslabel{Punkte}
+}
+
+\addto\captionsenglish{%
+	\def\tumtutorial@problemlabel{Problem}
+	\def\tumtutorial@deadlinedefnote{Problem hand-in possible until \thedeadline}
+	\def\tumtutorial@creditlabel{credit}
+	\def\tumtutorial@creditslabel{credits}
+}
+
+\newcounter{tumtutorial@assistants@cnt}
+\newcommand{\assistants}[1]{%
+	\def\tumtutorial@assistants{#1}
+	\setcounter{tumtutorial@assistants@cnt}{0}
+	\foreach \a in \tumtutorial@assistants {%
+		\stepcounter{tumtutorial@assistants@cnt}
+		\expandafter\expandafter\expandafter\xdef\expandafter\csname tumtutorial@assistant\thetumtutorial@assistants@cnt\endcsname{\a}
+	}
+}
+\newcommand{\theassistants}[1][]{%
+	\ifx\@empty#1\@empty
+		\tumtutorial@assistants
+	\else%
+		\csname tumtutorial@assistant#1\endcsname
+	\fi%
+}
+
+\newcommand{\assistantsmail}[1]{%
+	\def\tumtutorial@assistantsmail{#1}
+	\setcounter{tumtutorial@assistants@cnt}{0}
+	\foreach \a in \tumtutorial@assistantsmail {%
+		\stepcounter{tumtutorial@assistants@cnt}
+		\expandafter\expandafter\expandafter\xdef\expandafter\csname tumtutorial@assistantmail\thetumtutorial@assistants@cnt\endcsname{\a}
+	}
+}
+\newcommand{\theassistantsmail}[1][]{%
+	\ifx\@empty#1\@empty
+		\tumtutorial@assistantsmail
+	\else%
+		\csname tumtutorial@assistantmail#1\endcsname
+	\fi%
+}
+
+
+\endinput

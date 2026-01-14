@@ -20,12 +20,18 @@
 \usetikzlibrary[calc,shapes,arrows,positioning]
 \usepackage{tikzdefs}
 
-\usepackage{tcolor}
-\usepackage{tlogo}
-\usepackage{tlang}
-\usepackage{tcontact}
+\usepackage{tumcolor}
+\usepackage{tumlogo}
+\usepackage{tumlang}
+\usepackage{tumcontact}
 \usepackage[noshading]{moeptikz}
 \usepackage{hyperref}
+
+%\hypersetup{
+%   colorlinks=true,
+%   linkcolor=TUMBlue,
+%   urlcolor=TUMBlue
+%}
 
 \usepackage[binary-units]{siunitx}
 \sisetup{
@@ -76,20 +82,20 @@
 \let\phv@prime\prime
 \renewcommand{\prime}{^{\hskip.15ex\phv@prime}}
 
-\newlength{\tbeamer@tmplen}
+\newlength{\tumbeamer@tmplen}
 \let\phv@hat\hat
 \renewcommand{\hat}[1]{%
-	\setlength{\tbeamer@tmplen}{\widthof{#1}}%
-	\addtolength{\tbeamer@tmplen}{\heightof{#1}}%
-	\setlength{\tbeamer@tmplen}{.1\tbeamer@tmplen}%
-	\kern\tbeamer@tmplen\phv@hat{\kern-\tbeamer@tmplen#1}%
+	\setlength{\tumbeamer@tmplen}{\widthof{#1}}%
+	\addtolength{\tumbeamer@tmplen}{\heightof{#1}}%
+	\setlength{\tumbeamer@tmplen}{.1\tumbeamer@tmplen}%
+	\kern\tumbeamer@tmplen\phv@hat{\kern-\tumbeamer@tmplen#1}%
 }
 \let\phv@overline\overline
 \renewcommand{\overline}[1]{%
-	\setlength{\tbeamer@tmplen}{\widthof{#1}}%
-	\addtolength{\tbeamer@tmplen}{\heightof{#1}}%
-	\setlength{\tbeamer@tmplen}{.15\tbeamer@tmplen}%
-	\kern\tbeamer@tmplen\phv@overline{\kern-\tbeamer@tmplen#1}%
+	\setlength{\tumbeamer@tmplen}{\widthof{#1}}%
+	\addtolength{\tumbeamer@tmplen}{\heightof{#1}}%
+	\setlength{\tumbeamer@tmplen}{.15\tumbeamer@tmplen}%
+	\kern\tumbeamer@tmplen\phv@overline{\kern-\tumbeamer@tmplen#1}%
 }
 
 \newcommand{\pr}[1]{\opn{Pr}\left[#1\right]}
@@ -99,22 +105,22 @@
 
 \AtBeginDocument{%
 	\@ifpackageloaded{pgfplots}{%
-	\pgfplotscreateplotcyclelist{tcolormark}{%
-		tBlue,every mark/.append style={fill=tBlue},mark=*\\%
-		tOrange,every mark/.append style={fill=tOrange},mark=square*\\%
-		tGreen,every mark/.append style={fill=tGreen},mark=otimes*\\%
-		tMediumGray,mark=star\\%
-		tBlue,densely dashed,every mark/.append style={solid,fill=tBlue},mark=*\\%
-		tOrange,densely dashed,every mark/.append style={solid,fill=tOrange},mark=square*\\%
-		tGreen,densely dashed,every mark/.append style={solid,fill=tGreen},mark=otimes*\\%
-		tMediumGray,densely dashed,mark=star,every mark/.append style=solid\\%
-	}%
-	\pgfplotscreateplotcyclelist{tcolornomark}{%
-		tBlue,fill=tBlue!20\\%
-		tOrange,fill=tOrange!20\\%
-		tGreen,fill=tGreen!20\\%
-		tMediumGray,fill=tMediumGray!20\\%
-		tBlue,densely dashed,fill=tBlue!20\\%
+	\pgfplotscreateplotcyclelist{tumcolormark}{%
+		TUMBlue,every mark/.append style={fill=TUMBlue},mark=*\\%
+		TUMOrange,every mark/.append style={fill=TUMOrange},mark=square*\\%
+		TUMGreen,every mark/.append style={fill=TUMGreen},mark=otimes*\\%
+		TUMMediumGray,mark=star\\%
+		TUMBlue,densely dashed,every mark/.append style={solid,fill=TUMBlue},mark=*\\%
+		TUMOrange,densely dashed,every mark/.append style={solid,fill=TUMOrange},mark=square*\\%
+		TUMGreen,densely dashed,every mark/.append style={solid,fill=TUMGreen},mark=otimes*\\%
+		TUMMediumGray,densely dashed,mark=star,every mark/.append style=solid\\%
+	}%	
+	\pgfplotscreateplotcyclelist{tumcolornomark}{%
+		TUMBlue,fill=TUMBlue!20\\%
+		TUMOrange,fill=TUMOrange!20\\%
+		TUMGreen,fill=TUMGreen!20\\%
+		TUMMediumGray,fill=TUMMediumGray!20\\%
+		TUMBlue,densely dashed,fill=TUMBlue!20\\%
 		TUMOrange,densely dashed,fill=TUMOrange!20\\%
 		TUMGreen,densely dashed,fill=TUMGreen!20\\%
 		TUMMediumGray,densely dashed,fill=TUMMediumGray!20\\%

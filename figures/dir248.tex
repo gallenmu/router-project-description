@@ -1,5 +1,5 @@
 \documentclass[beamer,multi=true,preview,tikz]{standalone}
-\usepackage{tcolor}
+\usepackage{tumcolor}
 
 \let\myshipout\shipout
 \begin{document}%
@@ -28,17 +28,17 @@
 			\node at (tbllong.north west) [anchor=south] {\tiny 0};
 			\node at (tbllong.north east) [anchor=south] {\tiny 7};
 
-			\node (entry) at ([yshift=-1cm] tbl24.north) [draw=tLightGray, fill=tLightGray, minimum width=4cm-.8pt] {\footnotesize \vphantom{0}};
-			\node (msb) at (entry.west) [anchor=west, draw=tLightGray, fill=tLightGray] {\footnotesize 1};
-			\node (lsb) at (entry.east) [anchor=east, draw=tLightGray, fill=tLightGray] {\tiny \textit{TBLlong index}};
+			\node (entry) at ([yshift=-1cm] tbl24.north) [draw=TUMLightGray, fill=TUMLightGray, minimum width=4cm-.8pt] {\footnotesize \vphantom{0}};
+			\node (msb) at (entry.west) [anchor=west, draw=TUMLightGray, fill=TUMLightGray] {\footnotesize 1};
+			\node (lsb) at (entry.east) [anchor=east, draw=TUMLightGray, fill=TUMLightGray] {\tiny \textit{TBLlong index}};
 			\node at (msb.north east) [anchor=south east, inner xsep=0] {\tiny 1};
 			\draw (msb.north east) -- (msb.south east);
 
-			\node (entry) at ([yshift=-1cm] tbllong.north) [draw=tLightGray, fill=tLightGray, minimum width=2cm-.8pt] {\tiny \textit{next hop id}};
+			\node (entry) at ([yshift=-1cm] tbllong.north) [draw=TUMLightGray, fill=TUMLightGray, minimum width=2cm-.8pt] {\tiny \textit{next hop id}};
 
-			\node (entry) at ([yshift=.5cm] tbl24.south) [draw=tLightGray, fill=tLightGray, minimum width=4cm-.8pt] {\footnotesize \vphantom{0}};
-			\node (msb2) at (entry.west) [anchor=west, draw=tLightGray, fill=tLightGray] {\footnotesize 0};
-			\node (lsb2) at (entry.east) [anchor=east, draw=tLightGray, fill=tLightGray] {\tiny \textit{next hop id}};
+			\node (entry) at ([yshift=.5cm] tbl24.south) [draw=TUMLightGray, fill=TUMLightGray, minimum width=4cm-.8pt] {\footnotesize \vphantom{0}};
+			\node (msb2) at (entry.west) [anchor=west, draw=TUMLightGray, fill=TUMLightGray] {\footnotesize 0};
+			\node (lsb2) at (entry.east) [anchor=east, draw=TUMLightGray, fill=TUMLightGray] {\tiny \textit{next hop id}};
 			\node at (msb2.north east) [anchor=south east, inner xsep=0] {\tiny 1};
 			\draw (msb2.north east) -- (msb2.south east);
 

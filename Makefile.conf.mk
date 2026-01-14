@@ -11,7 +11,7 @@ SKIP :=
 
 PDFLATEX_FLAGS := -shell-escape
 BIBTEX_FLAGS :=
-TEXINPUTS := $(CURDIR)/common:
+TEXINPUTS := $(CURDIR)/tumcommon:
 
 ## Example for jobname targets
 #TEXSLIDESRC := $(filter-out $(SKIP),$(wildcard slides*.tex))
